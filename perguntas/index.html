@@ -2,6 +2,62 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>/* Item 254: recebe os dados que a ponte do endereço antigo (gabusallescontato-ai.github.io/ramom-orcamentos/) trouxe no #.
+   Roda antes de tudo (1º script do <head>), sem esperar nada, para gravar antes de o app ler o navegador e o endereço.
+   Formato: #rsmig1.<tamanho>.<crc32>.<base64url do JSON {v:1,k:{chave:valor}}>!<o # original, se havia>
+   - tira o pacote do endereço na hora (o app vê só o # original);
+   - só aceita o pacote vindo do endereço antigo (document.referrer; a ponte manda a origem). Rodando no localhost (ensaio),
+     aceita também 127.0.0.1/localhost. Link montado por outra pessoa e aberto direto aqui = não grava nada;
+   - pacote incompleto (tamanho ou crc32 diferente) = não grava nada;
+   - só rs-local, rs-perg e rs-sel (decisão D1 da rodada A2: rs-draft, rs-code e rs-link não vêm);
+   - nunca sobrescreve a chave daqui: se ela já existe com outro valor, o que chegou vai para <chave>-ponte (ex.: rs-local-ponte), e a
+     área mostra o aviso com "Baixar cópia dos dados do endereço antigo". A <chave>-ponte é só a cópia do endereço antigo: se chegar
+     um valor mais novo de lá (aba antiga aberta, rodada A3/D2-2), ela passa a ter o mais novo e o aviso volta (o antigo nunca é apagado,
+     e o valor de antes continua lá até o app antigo trocá-lo);
+   - cada valor é recebido uma vez só: a lista "recebidas" do rs-mig guarda chave:crc32 do valor. O mesmo valor não volta (nem se a
+     chave foi apagada aqui depois); um valor novo segue o caminho de sempre;
+   - copia o valor como veio (rs-local continua cifrado com a senha do Ramom; nada é aberto aqui);
+   - anota o resultado em rs-mig (só os nomes das chaves e a hora). */
+(function () {
+  var P = '#rsmig1.', h = location.hash;
+  if (h.indexOf(P) !== 0) return;
+  var r = h.slice(P.length), i = r.indexOf('!'), meta = (i < 0 ? r : r.slice(0, i)).split('.'), orig = i < 0 ? '' : r.slice(i + 1);
+  try { history.replaceState(history.state, '', location.pathname + location.search + (orig ? '#' + orig : '')) } catch (e) { }
+  var ANTIGA = 'https://gabusallescontato-ai.github.io/', CH = /^rs-(local|perg|sel)$/, ref = document.referrer || '';
+  var ensaio = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(ref);
+  var ant = {}; try { ant = JSON.parse(localStorage.getItem('rs-mig')) || {} } catch (e) { }
+  var rec = Array.isArray(ant.recebidas) ? ant.recebidas.slice() : [];
+  var res = { em: new Date().toISOString(), gravadas: [], aoLado: [], iguais: [], jaRecebidas: [] };
+  try {
+    if (ref.indexOf(ANTIGA) !== 0 && !ensaio) throw new Error('origem');
+    var n = +meta[0], crc = meta[1], b = meta[2] || '';
+    if (b.length !== n || crc32(b) !== crc) throw new Error('incompleto');
+    var bin = atob(b.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(bin.length);
+    for (var j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+    var o = JSON.parse(new TextDecoder().decode(u));
+    if (!o || o.v !== 1 || typeof o.k !== 'object') throw new Error('formato');
+    Object.keys(o.k).forEach(function (k) {
+      var v = o.k[k];
+      if (!CH.test(k) || typeof v !== 'string') return;
+      var id = k + ':' + crc32(v);
+      if (rec.indexOf(id) >= 0) return res.jaRecebidas.push(k);
+      var aqui = localStorage.getItem(k);
+      if (aqui === null) { localStorage.setItem(k, v); res.gravadas.push(k) }
+      else if (aqui === v) res.iguais.push(k);
+      else if (localStorage.getItem(k + '-ponte') === v) res.iguais.push(k + '-ponte');
+      else { localStorage.setItem(k + '-ponte', v); if (k === 'rs-local') localStorage.removeItem('rs-ponte-visto'); res.aoLado.push(k + '-ponte') }
+      rec.push(id);
+    });
+  } catch (e) { res.erro = String(e && e.message || e) }
+  res.recebidas = rec;
+  try { localStorage.setItem('rs-mig', JSON.stringify(res)) } catch (e) { }
+  function crc32(s) {
+    var c, t = [], x = -1;
+    for (var a = 0; a < 256; a++) { c = a; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[a] = c >>> 0 }
+    for (var q = 0; q < s.length; q++) x = t[(x ^ s.charCodeAt(q)) & 255] ^ (x >>> 8);
+    return ((x ^ -1) >>> 0).toString(16);
+  }
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Ramom Orçamentos · Perguntas</title>
@@ -74,7 +130,7 @@ textarea{width:100%;padding:.7rem .8rem;border:1.5px solid var(--line);border-ra
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{'use strict';
-const SITE='https://gabusallescontato-ai.github.io/ramom-orcamentos/';
+const SITE='https://proposta.ramomfilms.com/';
 const P=[
 {t:'Seu trabalho hoje',d:'Para o site calcular do seu jeito, e não de um jeito genérico.',q:[
  {id:'servicos',m:1,q:'Quais trabalhos você mais orça?',why:'Cada tipo de trabalho vira um roteiro de perguntas para o cliente e um modelo de proposta. Começamos pelos que você mais vende.',

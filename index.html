@@ -2,16 +2,72 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>/* Item 254: recebe os dados que a ponte do endereço antigo (gabusallescontato-ai.github.io/ramom-orcamentos/) trouxe no #.
+   Roda antes de tudo (1º script do <head>), sem esperar nada, para gravar antes de o app ler o navegador e o endereço.
+   Formato: #rsmig1.<tamanho>.<crc32>.<base64url do JSON {v:1,k:{chave:valor}}>!<o # original, se havia>
+   - tira o pacote do endereço na hora (o app vê só o # original);
+   - só aceita o pacote vindo do endereço antigo (document.referrer; a ponte manda a origem). Rodando no localhost (ensaio),
+     aceita também 127.0.0.1/localhost. Link montado por outra pessoa e aberto direto aqui = não grava nada;
+   - pacote incompleto (tamanho ou crc32 diferente) = não grava nada;
+   - só rs-local, rs-perg e rs-sel (decisão D1 da rodada A2: rs-draft, rs-code e rs-link não vêm);
+   - nunca sobrescreve a chave daqui: se ela já existe com outro valor, o que chegou vai para <chave>-ponte (ex.: rs-local-ponte), e a
+     área mostra o aviso com "Baixar cópia dos dados do endereço antigo". A <chave>-ponte é só a cópia do endereço antigo: se chegar
+     um valor mais novo de lá (aba antiga aberta, rodada A3/D2-2), ela passa a ter o mais novo e o aviso volta (o antigo nunca é apagado,
+     e o valor de antes continua lá até o app antigo trocá-lo);
+   - cada valor é recebido uma vez só: a lista "recebidas" do rs-mig guarda chave:crc32 do valor. O mesmo valor não volta (nem se a
+     chave foi apagada aqui depois); um valor novo segue o caminho de sempre;
+   - copia o valor como veio (rs-local continua cifrado com a senha do Ramom; nada é aberto aqui);
+   - anota o resultado em rs-mig (só os nomes das chaves e a hora). */
+(function () {
+  var P = '#rsmig1.', h = location.hash;
+  if (h.indexOf(P) !== 0) return;
+  var r = h.slice(P.length), i = r.indexOf('!'), meta = (i < 0 ? r : r.slice(0, i)).split('.'), orig = i < 0 ? '' : r.slice(i + 1);
+  try { history.replaceState(history.state, '', location.pathname + location.search + (orig ? '#' + orig : '')) } catch (e) { }
+  var ANTIGA = 'https://gabusallescontato-ai.github.io/', CH = /^rs-(local|perg|sel)$/, ref = document.referrer || '';
+  var ensaio = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(ref);
+  var ant = {}; try { ant = JSON.parse(localStorage.getItem('rs-mig')) || {} } catch (e) { }
+  var rec = Array.isArray(ant.recebidas) ? ant.recebidas.slice() : [];
+  var res = { em: new Date().toISOString(), gravadas: [], aoLado: [], iguais: [], jaRecebidas: [] };
+  try {
+    if (ref.indexOf(ANTIGA) !== 0 && !ensaio) throw new Error('origem');
+    var n = +meta[0], crc = meta[1], b = meta[2] || '';
+    if (b.length !== n || crc32(b) !== crc) throw new Error('incompleto');
+    var bin = atob(b.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(bin.length);
+    for (var j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+    var o = JSON.parse(new TextDecoder().decode(u));
+    if (!o || o.v !== 1 || typeof o.k !== 'object') throw new Error('formato');
+    Object.keys(o.k).forEach(function (k) {
+      var v = o.k[k];
+      if (!CH.test(k) || typeof v !== 'string') return;
+      var id = k + ':' + crc32(v);
+      if (rec.indexOf(id) >= 0) return res.jaRecebidas.push(k);
+      var aqui = localStorage.getItem(k);
+      if (aqui === null) { localStorage.setItem(k, v); res.gravadas.push(k) }
+      else if (aqui === v) res.iguais.push(k);
+      else if (localStorage.getItem(k + '-ponte') === v) res.iguais.push(k + '-ponte');
+      else { localStorage.setItem(k + '-ponte', v); if (k === 'rs-local') localStorage.removeItem('rs-ponte-visto'); res.aoLado.push(k + '-ponte') }
+      rec.push(id);
+    });
+  } catch (e) { res.erro = String(e && e.message || e) }
+  res.recebidas = rec;
+  try { localStorage.setItem('rs-mig', JSON.stringify(res)) } catch (e) { }
+  function crc32(s) {
+    var c, t = [], x = -1;
+    for (var a = 0; a < 256; a++) { c = a; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[a] = c >>> 0 }
+    for (var q = 0; q < s.length; q++) x = t[(x ^ s.charCodeAt(q)) & 255] ^ (x >>> 8);
+    return ((x ^ -1) >>> 0).toString(16);
+  }
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Solicite sua proposta de vídeo em poucos minutos e receba tudo por escrito, para ver no celular ou no computador.">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ramom Films">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:url" content="https://gabusallescontato-ai.github.io/ramom-orcamentos/">
+<meta property="og:url" content="https://proposta.ramomfilms.com/">
 <meta property="og:title" content="Ramom Films · Proposta de vídeo">
 <meta property="og:description" content="Solicite sua proposta de vídeo em poucos minutos e receba tudo por escrito, para ver no celular ou no computador.">
-<meta property="og:image" content="https://gabusallescontato-ai.github.io/ramom-orcamentos/img/og.jpg">
+<meta property="og:image" content="https://proposta.ramomfilms.com/img/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,7 +75,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ramom Films · Proposta de vídeo">
 <meta name="twitter:description" content="Solicite sua proposta de vídeo em poucos minutos e receba tudo por escrito, para ver no celular ou no computador.">
-<meta name="twitter:image" content="https://gabusallescontato-ai.github.io/ramom-orcamentos/img/og.jpg">
+<meta name="twitter:image" content="https://proposta.ramomfilms.com/img/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314171A'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23E3C663'/%3E%3C/svg%3E">
 <title>Ramom Films</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -99,6 +155,7 @@ textarea{resize:vertical;line-height:1.45}
 .fld.bad .opt span{border-color:var(--accent)}
 .reset{margin-top:20px;padding-top:6px;border-top:1px solid var(--line)}
 .note.warn{border-left:3px solid var(--accent)}
+.gitem{border-top:1px solid var(--line,rgba(127,127,127,.3));margin-top:10px;padding-top:10px}.gitem p{margin:0 0 6px}
 .done{border-left:3px solid var(--ok)}
 .chipb{display:inline-flex;align-items:center;min-height:44px;padding:.4rem .8rem;border:1.5px dashed var(--line);border-radius:2px;background:transparent;color:var(--ink);font:500 .92rem var(--f-b);cursor:pointer;text-align:left}
 .chipb:hover{border-color:var(--accent)}
@@ -389,8 +446,77 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const dleft=iso=>Math.round((new Date(iso+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
 const uid=()=>Math.random().toString(36).slice(2,9);
-const store=k=>({get(n){try{return JSON.parse(window[k].getItem(n))}catch(e){return null}},set(n,v){try{window[k].setItem(n,JSON.stringify(v))}catch(e){}},del(n){try{window[k].removeItem(n)}catch(e){}}});
+const PK='';const store=k=>({get(n){try{return JSON.parse(window[k].getItem(PK+n))}catch(e){return null}},set(n,v){try{window[k].setItem(PK+n,JSON.stringify(v))}catch(e){}},del(n){try{window[k].removeItem(PK+n)}catch(e){}},raw(n){try{return window[k].getItem(PK+n)}catch(e){return null}},put(n,t){try{if(t===null)window[k].removeItem(PK+n);else window[k].setItem(PK+n,t)}catch(e){}},keys(){const o=[];try{const s=window[k];for(let i=0;i<s.length;i++){const x=s.key(i);if(x&&x.slice(0,PK.length)===PK)o.push(x.slice(PK.length))}}catch(e){}return o}});
 const ls=store('localStorage'),ss=store('sessionStorage');
+/*@guardadas Item 254, rodada A4: áreas guardadas neste aparelho, um mecanismo só (substitui o da A3: a "área de antes" e os sinais que
+  escondiam o aviso). Regra: toda área que sai de rs-local entra antes na lista (chave rs-g:<id>, gravação conferida por releitura); a lista
+  só perde um item quando a pessoa escolhe o arquivo baixado e o ct dele bate com o do item. A rs-local-ponte (gravada pelo ponte/receber.js,
+  que não muda) aparece como mais um item. Toda gravação de área relê e compara; se falhar, nada é trocado (ou volta ao que era), a tela não
+  diz "salvo" nem "restaurada" e o aviso GRAV fica até a próxima gravação dar certo. CT_DISCO: o ct de rs-local que esta aba conhece; se o
+  disco tiver outro (outra aba, a ponte), ele é guardado antes de ser trocado. O tguard.mjs roda este bloco com sequências sorteadas.
+  Rodada A5: a cópia da ponte já usada (ct em rs-ponte-usada) sai da lista sem ser apagada; X.pendTroca só vive enquanto o aviso da
+  falta de espaço para guardar a área em uso está na tela; restaurar sem área no aparelho (S publicado) não guarda nada.
+  Rodada A5 (consertos da revisão do código): GRAV_DICA mora aqui, e não em X (o carregar() roda antes de const X existir); toda troca que
+  dá certo anota o ct da área que entrou em rs-ponte-usada (lista curta), e a cópia da ponte com um desses ct sai da lista sem ser apagada;
+  a área em uso só é "do aparelho" (tem o que guardar) se o ct dela não for o da página publicada (PUB_CT). */
+const ctDe=v=>v&&v.vault&&typeof v.vault.ct==='string'&&v.vault.ct||null;
+const lsTxt=k=>ls.raw(k);
+let CT_DISCO=null,GRAV=null,GRAV_DICA=null,OUTRA_ABA=null;
+const PUB_CT=(()=>{try{return ctDe(JSON.parse(document.getElementById('rs-data').textContent))}catch(e){return null}})();
+const temArea=()=>!!ctDe(S)&&ctDe(S)!==PUB_CT;
+// rs-ponte-usada guarda só a impressão digital do ct (tamanho e pontas; o fim é a etiqueta do AES-GCM), não o ct inteiro (até 0,5 MB cada)
+const fp=t=>!t?null:/\|/.test(t)?t:t.length+'|'+t.slice(0,24)+'|'+t.slice(-24);
+const usadas=()=>{const u=ls.get('rs-ponte-usada');return(Array.isArray(u)?u:typeof u==='string'?[u]:[]).map(fp)};
+const outraAba=()=>{if(!OUTRA_ABA)return false;const g=ls.get(OUTRA_ABA);return!!(g&&ctDe(g.area)&&ctDe(g.area)!==ctDe(S))};
+const gOnde=p=>p&&p.como==='restaurar'?'“Restaurar de um arquivo”':'“Usar esta área”';
+function grava(k,v){const t=JSON.stringify(v);ls.put(k,t);return lsTxt(k)===t}
+function guardadas(){const o=[];try{for(const k of ls.keys()){if(k.slice(0,5)==='rs-g:'){const g=ls.get(k);if(g&&ctDe(g.area))o.push({k,em:String(g.em||''),area:g.area})}}}catch(e){}
+  o.sort((a,b)=>a.em<b.em?-1:a.em>b.em?1:0);const p=ls.get('rs-local-ponte');if(ctDe(p))o.push({k:'rs-local-ponte',ponte:true,em:'',area:p});return o}
+const visiveis=()=>{const c=ctDe(S),u=usadas(),vi=new Set();return guardadas().filter(g=>{const t=ctDe(g.area);if(t===c||vi.has(t)||(g.ponte&&u.includes(fp(t))))return false;vi.add(t);return true})};
+function guardar(area){const t=ctDe(area);if(!t||guardadas().some(g=>!g.ponte&&ctDe(g.area)===t))return{ok:true,k:null};
+  let k;do k='rs-g:'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);while(lsTxt(k)!==null);
+  const d=new Date(),z=n=>String(n).padStart(2,'0'),em=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());
+  if(grava(k,{v:1,em,area}))return{ok:true,k};ls.del(k);return{ok:false,k:null}}
+function poeLocal(novo){const d=ls.get('rs-local'),velho=lsTxt('rs-local');let gk=null;
+  if(ctDe(d)&&ctDe(d)!==CT_DISCO&&ctDe(d)!==ctDe(novo)){const r=guardar(d);if(!r.ok)return false;gk=r.k}
+  if(grava('rs-local',novo)){CT_DISCO=ctDe(novo);if(gk)OUTRA_ABA=gk;return true}
+  ls.put('rs-local',velho);if(gk)ls.del(gk);return false}
+function carregar(){const l=ls.get('rs-local');if(!l)return;if(l.rev>S.rev){S=l;localAhead=true;CT_DISCO=ctDe(l);return}
+  if(!ctDe(l)||ctDe(l)===ctDe(S)||guardar(l).ok)ls.del('rs-local');else{GRAV='Não deu para guardar neste aparelho a área que estava salva aqui (pode faltar espaço). Ela continua no aparelho, mas não está em uso.';GRAV_DICA='carregar'}}
+// pend: só a falha de guardar a área em uso deixa a troca pendente (com a saída provaAtual); qualquer outra falha a apaga
+const falhou=(m,pend)=>{GRAV=m;X.pendTroca=pend||null;GRAV_DICA=pend?'troca':null;render();toast(m)};
+const objOuNada=v=>v==null||(typeof v==='object'&&!Array.isArray(v));
+const validaArea=o=>!!(o&&typeof o==='object'&&ctDe(o)&&o.vault.iv&&typeof o.salt==='string'&&o.salt&&objOuNada(o.studio)&&objOuNada(o.pub));
+// sem espaço para guardar a área em uso, a troca só segue se a pessoa escolher o arquivo dela (ct igual): provaAtual
+async function trocaPara(o,de,como,provou){X.pendTroca=null;X.err='';X.fimTroca=null;
+  // rodada A5 (A5-4): se outra troca terminar enquanto esta espera o salvamento, esta sai calada, sem render (a outra já desenhou a tela
+  // e deu o aviso; um render aqui apagaria o aviso dela)
+  if(A&&A.dirty){const S0=S;X.busy=true;render();let ok=false;try{ok=await saveLocal()}finally{X.busy=false}
+    if(S!==S0)return;if(!ok)return falhou('Não deu para trocar de área: as últimas mudanças da área em uso ainda não foram salvas neste aparelho. Nada foi trocado.')}
+  if(ctDe(o)===ctDe(S)){render();return toast('Esta cópia já é a área em uso neste aparelho. Nada mudou.')}
+  // a área em uso igual à da página publicada continua na página: não há o que guardar
+  const tinha=temArea();let gk=null;
+  if(tinha&&!provou){const r=guardar(S);if(!r.ok)return falhou('Não deu para guardar neste aparelho a área em uso (pode faltar espaço). Nada foi trocado.',{o,de,como});gk=r.k}
+  const n=JSON.parse(JSON.stringify(o));n.rev=Math.max(+n.rev||0,+S.rev||0)+1;n.pub=objOuNada(n.pub)&&n.pub||{};n.studio=objOuNada(n.studio)&&n.studio||{};
+  if(!poeLocal(n)){if(gk)ls.del(gk);return falhou('Não deu para trocar de área neste aparelho (pode faltar espaço). Nada foi trocado.')}
+  if(de&&!de.ponte)ls.del(de.k);
+  ls.set('rs-ponte-usada',[fp(ctDe(n))].concat(usadas().filter(x=>x!==fp(ctDe(n)))).slice(0,20));
+  S=n;localAhead=true;A=null;ss.del('rs-ak');GRAV=null;GRAV_DICA=null;X.trocou=true;render();
+  toast((como==='restaurar'?'Cópia restaurada. Entre com a senha dela.':'Pronto: esta é a área em uso neste aparelho. Entre com a senha dela.')+(tinha&&!provou?' A área que estava em uso ficou guardada aqui.':'')+(provou?' A área que estava em uso não ficou guardada aqui: ela está só no arquivo que você escolheu.':''))}
+function provaAtual(txt){const p=X.pendTroca;if(!p)return;let o=null;try{o=JSON.parse(txt)}catch(e){}
+  if(!validaArea(o))return toast('Este arquivo não é uma cópia de segurança válida. Nada foi trocado.');
+  if(ctDe(o)!==ctDe(S)||(A&&A.dirty))return toast('Este arquivo não é a cópia mais recente da área em uso. Nada foi trocado. '+(A?'Baixe agora':'Entre com a senha da área em uso, baixe')+' a cópia de segurança em Configurações, toque de novo em '+gOnde(p)+' e escolha esse arquivo em “Já baixei a cópia…”.');
+  return trocaPara(p.o,p.de,p.como,true)}
+function restaurarTexto(txt){let o;try{o=JSON.parse(txt);if(!validaArea(o))throw 0}catch(e){return toast('Este arquivo não é uma cópia de segurança válida.')}
+  const g=guardadas().find(x=>ctDe(x.area)===ctDe(o));return trocaPara(g?g.area:o,g||null,'restaurar')}
+function usarK(k){const g=guardadas().find(x=>x.k===k);if(!g){render();return toast('Esta área já não está guardada neste aparelho.')}return trocaPara(g.area,g,'usar')}
+function apagarCom(k,txt){const g=guardadas().find(x=>x.k===k);if(!g){render();return toast('Esta área já não está guardada neste aparelho.')}
+  let o=null;try{o=JSON.parse(txt)}catch(e){}
+  if(!validaArea(o))return toast('Este arquivo não é uma cópia de segurança válida. Nada foi apagado.');
+  if(ctDe(o)!==ctDe(g.area))return toast('Este arquivo não é a cópia desta área. Nada foi apagado. Escolha o arquivo que você baixou desta área.');
+  const t=ctDe(g.area);guardadas().forEach(x=>{if(ctDe(x.area)===t)ls.del(x.k)});render();toast('Pronto: a área foi apagada deste aparelho. Guarde bem o arquivo que você escolheu.')}
+const textoDe=k=>{const g=guardadas().find(x=>x.k===k);return g?JSON.stringify(g.area):null};
+/*@fim guardadas*/
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=s=>{const b=atob(String(s).replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -415,7 +541,7 @@ const norm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
 let S=JSON.parse($('#rs-data').textContent),localAhead=false;
-{const l=ls.get('rs-local');if(l&&l.rev>S.rev){S=l;localAhead=true}else if(l)ls.del('rs-local')}
+carregar();
 let A=null,C=null,ART=null,DL=null,canPub=true;
 /* WEB: site comum, fora do Claude. Sem servidor, o orçamento viaja cifrado dentro do link. */
 const WEB=!(window.claude&&window.claude.use);
@@ -605,10 +731,29 @@ const BIO='Ramom Brito é videomaker e editor. Há sete anos auxilia empresas, c
 /*@ini sites*/
 /* Endereço de cada site (item 136). Publicado, valem os do GitHub. Aberto na própria máquina (localhost, pelo servir.mjs),
    um aponta para o outro nas portas locais, sem mudar o código. O build.mjs lê daqui o endereço da prévia do link (og:url). */
-const SITES={orcamento:'https://gabusallescontato-ai.github.io/ramom-orcamentos/',vitrine:'https://gabusallescontato-ai.github.io/ramom-films/'};
+const SITES={orcamento:'https://proposta.ramomfilms.com/',vitrine:'https://www.ramomfilms.com/'};
 const LOCAL={orcamento:'http://localhost:8136/',vitrine:'http://localhost:8137/'};
 const URLS=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?LOCAL:SITES;
 /*@fim sites*/
+/* Item 254: endereço antigo do site de proposta (a ponte). No domínio novo, "Criar acesso" lembra de abrir primeiro por ele e sempre
+   mostra, como segunda opção, o ?copia do endereço antigo (rodada A4, D7). As áreas guardadas neste aparelho (a que veio da ponte e as
+   que saíram de rs-local) aparecem numa linha fixa na entrada e dentro da área (bloco @guardadas, no começo do código). */
+const PONTE_ANT='https://gabusallescontato-ai.github.io/ramom-orcamentos/',NOVO_DOM=!/github\.io$/.test(location.hostname)&&!/github\.io$/.test(new URL(SITES.orcamento).hostname);
+const gNome=g=>{if(g.ponte)return'Cópia que veio do endereço antigo';const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(g.em);return'Área que estava em uso neste aparelho'+(m?' até '+m[3]+'/'+m[2]+'/'+m[1]+', '+m[4]:'')};
+const gAberta=L=>X.gOpen==null?L.some(g=>g.ponte):X.gOpen;
+const gOff=()=>X.busy?' disabled':'';
+const gLinha=()=>{const L=visiveis();if(!L.length)return'';const n=L.length,ab=gAberta(L);return'<div class="note warn" data-guardadas role="status"><p><b>'+(n===1?'1 área guardada neste aparelho':n+' áreas guardadas neste aparelho')+'</b> <button type="button" class="lnk" data-a="gVer">'+(ab?'Esconder a lista':'Ver a lista')+'</button></p>'+(outraAba()?'<p class="meta" data-outra-aba>Outra aba deste navegador tinha uma versão diferente da área em uso. Essa versão ficou guardada nesta lista.</p>':'')+
+  (ab?'<p class="meta">Cada área abre com a senha que ela tinha. “Usar esta área” troca de lugar com a área em uso, que também fica guardada aqui. Para apagar uma área daqui, toque em “Apagar deste aparelho” e escolha o arquivo que você baixou dela.</p>'+
+   L.map(g=>'<div class="gitem" data-g="'+esc(g.k)+'"><p>'+gNome(g)+'</p><div class="row"><button type="button" class="btn sm" data-a="gBaixar" data-i="'+esc(g.k)+'"'+gOff()+'>Baixar arquivo</button><button type="button" class="btn sm ghost" data-a="gUsar" data-i="'+esc(g.k)+'"'+gOff()+'>Usar esta área</button><label class="lnk danger">Apagar deste aparelho<input type="file" accept=".json,application/json" data-ch="gApagar" data-k="'+esc(g.k)+'"'+gOff()+' hidden></label></div></div>').join(''):'')+'</div>'};
+const gDestino=p=>p.de?'“'+gNome(p.de)+'”':'a área do arquivo que você escolheu antes';
+const gravProva=()=>X.pendTroca?' <label class="lnk" data-prova-atual>Já baixei a cópia da área em uso: escolher esse arquivo e trocar para '+gDestino(X.pendTroca)+' sem guardar a área em uso aqui<input type="file" accept=".json,application/json" data-ch="provaAtual" hidden></label>':'';
+// complemento do aviso: o que fazer depende de qual gravação falhou
+const gLibera=()=>visiveis().length?' Para liberar espaço, baixe e apague as áreas guardadas que você não usa mais.':'';
+const gravDica=()=>GRAV_DICA==='carregar'?' Entre e salve qualquer mudança para ela ir para a lista de áreas guardadas.':
+  !ctDe(S)?gLibera():
+  GRAV_DICA==='troca'?(A?' Baixe uma cópia de segurança em Configurações.':' Entre com a senha da área em uso e baixe uma cópia de segurança em Configurações.')+gLibera()+' Depois de baixar a cópia, toque de novo em '+gOnde(X.pendTroca)+' e escolha “Já baixei a cópia…”.':
+  (A?' Baixe uma cópia de segurança em Configurações.':' Entre com a senha da área em uso e baixe uma cópia de segurança em Configurações.')+gLibera();
+const gravHtml=()=>GRAV?'<div class="note warn" data-grav-aviso role="alert"><p><b>'+esc(GRAV)+'</b>'+gravDica()+gravProva()+'</p></div>':'';
 const WHATS=RAMOM.whats;
 const fmtTel=x=>{const d=String(x||'').replace(/\D/g,''),l=d.startsWith('55')?d.slice(2):d;return!d?'':l.length>=10?'('+l.slice(0,2)+') '+l.slice(2,-4)+'-'+l.slice(-4):'+'+d};
 const idLine=st=>[st.razao,st.cnpj?'CNPJ '+st.cnpj:''].filter(Boolean).join(' · ');
@@ -932,13 +1077,15 @@ async function paint(){const job=++PJ,box=$('#pages');if(!box||!PAINT)return;box
 /* ---------- gravação e publicação ---------- */
 let saveT;
 function scheduleSave(){if(!A)return;A.dirty=true;clearTimeout(saveT);saveT=setTimeout(()=>saveLocal().catch(console.error),900);syncUi()}
-async function saveLocal(){clearTimeout(saveT);if(!A)return;
-  for(const c of A.vault.clients){if(c.pubRev!==c.rev||!S.pub[c.lid]){const k=await derive(norm(c.code),'c:'+S.salt,CITER);if(c.lid&&c.lid!==k.lid)delete S.pub[c.lid];c.lid=k.lid;S.pub[k.lid]=await seal(k.key,publicClient(c));c.pubRev=c.rev}}
+async function saveLocal(){clearTimeout(saveT);if(!A)return;const S0=S,A0=A,mudou=()=>S!==S0||A!==A0;
+  for(const c of A.vault.clients){if(c.pubRev!==c.rev||!S.pub[c.lid]){const k=await derive(norm(c.code),'c:'+S.salt,CITER);if(mudou())return false;if(c.lid&&c.lid!==k.lid)delete S.pub[c.lid];c.lid=k.lid;S.pub[k.lid]=await seal(k.key,publicClient(c));if(mudou())return false;c.pubRev=c.rev}}
   const keep=new Set(A.vault.clients.map(c=>c.lid));Object.keys(S.pub).forEach(k=>{if(!keep.has(k))delete S.pub[k]});
-  S.vault=await seal(A.key,A.vault);S.rev++;ls.set('rs-local',S);localAhead=true;A.dirty=false;syncUi()}
+  const v=await seal(A.key,A.vault);if(mudou())return false;S.vault=v;S.rev++;
+  const oa=OUTRA_ABA;if(!poeLocal(S)){GRAV='Não deu para salvar neste aparelho (pode faltar espaço). As últimas mudanças ainda não estão guardadas aqui.';X.pendTroca=null;GRAV_DICA=null;syncUi();return false}
+  GRAV=null;X.pendTroca=null;GRAV_DICA=null;localAhead=true;A.dirty=false;if(OUTRA_ABA!==oa)render();else syncUi();return true}
 function buildDoc(state){const head=[...document.head.querySelectorAll('style')].map(s=>s.textContent).find(t=>/safe-area-inset/.test(t))||RESET;
   return'<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+head+'</style></head><body>'+HEAD+'\n<style id="rs-css">'+$('#rs-css').textContent+'</style>\n<div id="app"></div>\n<script type="application/json" id="rs-data">'+JSON.stringify(state).replace(/</g,'\\u003c')+'<\/script>\n<script id="rs-app">'+$('#rs-app').textContent+'<\/script></body></html>'}
-const syncHtml=()=>!A?'':A.dirty?'<span>Salvando…</span>':WEB?'<span>Salvo neste aparelho. Os dados ficam só neste navegador: baixe uma cópia de segurança em Configurações de vez em quando.</span>':localAhead?'<span><b>Há alterações que os clientes ainda não veem.</b> '+(canPub&&ART?'Publique para liberar.':'Este acesso não consegue publicar: abra o site pelo claude.ai com a conta que tem permissão de edição.')+'</span><span class="row">'+(canPub&&ART?'<button type="button" class="btn sm" data-a="publish">Publicar agora</button>':'')+'<button type="button" class="lnk danger" data-a="discard">Descartar</button></span>':'<span>Tudo publicado. Os clientes veem a versão atual.</span>';
+const syncHtml=()=>!A?'':GRAV?'<span class="err" data-grav-aviso role="alert"><b>'+esc(GRAV)+'</b>'+(typeof gravDica==='function'?gravDica()+gravProva():'')+'</span>':X.fimTroca?'<span data-fim-troca><b>Para terminar a troca, toque de novo em '+gOnde(X.fimTroca)+'.</b> Se faltar espaço de novo, escolha “Já baixei a cópia…” e o arquivo que você acabou de baixar.</span>':A.dirty?'<span>Salvando…</span>':WEB?'<span>Salvo neste aparelho. Os dados ficam só neste navegador: baixe uma cópia de segurança em Configurações de vez em quando.</span>':localAhead?'<span><b>Há alterações que os clientes ainda não veem.</b> '+(canPub&&ART?'Publique para liberar.':'Este acesso não consegue publicar: abra o site pelo claude.ai com a conta que tem permissão de edição.')+'</span><span class="row">'+(canPub&&ART?'<button type="button" class="btn sm" data-a="publish">Publicar agora</button>':'')+'<button type="button" class="lnk danger" data-a="discard">Descartar</button></span>':'<span>Tudo publicado. Os clientes veem a versão atual.</span>';
 function syncUi(){const el=$('#sync');if(el)el.innerHTML=syncHtml()}
 
 /* ---------- componentes ---------- */
@@ -1041,13 +1188,15 @@ const draftNote=c=>c.proposals.some(p=>p.status!=='rascunho')?'':'<p class="note
 const cwBox=(c,P)=>X.cw&&X.cw.id===c.id+':'+(P?P.id:'')?'<div class="note warn" id="cw" role="alert"><p><b>Confira antes de enviar:</b></p><ul>'+X.cw.list.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><div class="row"><button type="button" class="btn sm" data-a="copyCliMsg" data-i="force">Copiar mesmo assim</button><button type="button" class="btn sm ghost" data-a="cwNo">Voltar e corrigir</button></div></div>':'';
 function vAdmin(){PAINT=null;
   if(!crypto.subtle)return'<section class="narrow"><h1>Área do profissional</h1><p class="note">Este navegador não libera a criptografia necessária. Abra em um navegador atualizado.</p></section>';
-  if(!A){const setup=!S.vault;return'<section class="narrow"><div><p class="eyebrow">Área restrita</p><h1>'+(setup?'Criar acesso':'Área do profissional')+'</h1></div>'+
-    (setup?'<p class="lead">Crie a senha que protege a tabela de preços, os clientes e as propostas.</p>':'')+(X.err?'<p class="err" role="alert">'+esc(X.err)+'</p>':'')+
+  if(!A){const setup=!S.vault;return'<section class="narrow"><div><p class="eyebrow">Área restrita</p><h1>'+(setup?'Criar acesso':'Área do profissional')+'</h1></div>'+gravHtml()+gLinha()+
+    (X.trocou&&!setup?'<p class="meta" data-trocou>Esta área abre com a senha que ela tinha.</p>':'')+
+    (setup?'<p class="lead">Crie a senha que protege a tabela de preços, os clientes e as propostas.</p>'+(NOVO_DOM?((ls.get('rs-mig')||{}).erro?'<p class="meta" data-ponte-erro>Os dados do endereço antigo não vieram junto.</p>':'<p class="meta" data-ponte-antigo>Já usava esta área no endereço antigo? Neste aparelho e neste navegador, <a href="'+PONTE_ANT+'#estudio">abra a área primeiro pelo endereço antigo</a>, para os seus dados virem junto.</p>')+'<p class="meta" data-ponte-copia>'+((ls.get('rs-mig')||{}).erro?'Para trazê-los':'Se os dados não vierem')+', abra <a href="'+PONTE_ANT+'?copia#estudio">esta página do endereço antigo</a> no mesmo navegador em que você usava a área, toque em “Baixar cópia de segurança” e depois em “Continuar para o endereço novo”. Aqui, toque em “Restaurar de um arquivo”, escolha o arquivo baixado e entre com a sua senha de sempre.</p>':''):'')+(X.err?'<p class="err" role="alert">'+esc(X.err)+'</p>':'')+
     '<form data-f="admLogin" class="stack">'+lab('Senha',inp('x.pw',{t:'password',x:'autocomplete="'+(setup?'new':'current')+'-password"'}))+(setup?lab('Repita a senha',inp('x.pw2',{t:'password',x:'autocomplete="new-password"'}),'Mínimo de 8 caracteres. Guarde bem: sem ela não dá para abrir os dados e ninguém consegue recuperá-la.'):'')+
-    '<div><button class="btn" '+(X.busy?'disabled':'')+'>'+(X.busy?'Abrindo…':setup?'Criar acesso':'Entrar')+'</button></div></form></section>'}
+    '<div><button class="btn" '+(X.busy?'disabled':'')+'>'+(X.busy?'Abrindo…':setup?'Criar acesso':'Entrar')+'</button></div></form>'+
+    '<p class="meta" data-restaurar-entrada>Tem uma cópia de segurança '+(setup?'da área do profissional':'desta área')+'? <label class="lnk">Restaurar de um arquivo<input type="file" accept=".json,application/json" data-ch="restore"'+gOff()+' hidden></label>'+(temArea()?' A área que está aqui fica guardada neste aparelho.':'')+'</p></section>'}
   const a=V.adm,{c,P}=cur(),tab=(k,l)=>'<button type="button" data-a="tab" data-i="'+k+'" aria-current="'+(a.tab===k)+'">'+l+'</button>';
   let inner=a.tab==='precos'?vPrices():a.tab==='config'?vCfg():c&&P?(a.prev?vPrev(c,P):vProp(c,P)):c?vCli(c):vPainel();
-  return'<div class="tabs">'+tab('painel','Clientes e propostas')+tab('precos','Itens prontos')+tab('config','Configurações')+'<button type="button" data-a="logout">Sair</button></div><div class="sync" id="sync">'+syncHtml()+'</div>'+inner}
+  return'<div class="tabs">'+tab('painel','Clientes e propostas')+tab('precos','Itens prontos')+tab('config','Configurações')+'<button type="button" data-a="logout">Sair</button></div>'+gLinha()+'<div class="sync" id="sync">'+syncHtml()+'</div>'+inner}
 function stats(){const ym=today().slice(0,7),o={q:0,qn:0,f:0,fn:0,exp:[]};A.vault.clients.forEach(c=>c.proposals.forEach(p=>{if(p.status==='rascunho')return;
     const t=p.status==='aprovado'&&+p.closed?+p.closed:pkgTotal(p.packages[Math.min(p.rec,p.packages.length-1)]);
     if(String(p.created).startsWith(ym)){o.q+=t;o.qn++;if(p.status==='aprovado'){o.f+=t;o.fn++}}if(p.status==='enviado'&&dleft(p.validUntil)<=2)o.exp.push([c,p])}));return o}
@@ -1241,10 +1390,11 @@ const ACT={
   async pdf(){if(!SHEETS.length)return;if(!DL&&!WEB)return toast('O download direto não está disponível nesta tela. Segure o dedo sobre cada página e salve a imagem.');
     const blob=await pdfFrom(SHEETS,{title:'Proposta Nº '+PAINT.P.num+' · '+PAINT.P.title,author:(PAINT.x.studio||{}).name||'',subject:'Proposta para '+PAINT.x.client});try{await saveFile('proposta-'+PAINT.P.num+'-'+(SO==='v'?'vertical':'horizontal')+'.pdf',blob)}catch(e){if(e&&e.code!=='declined')toast('Não deu para baixar aqui. Segure o dedo sobre cada página e salve a imagem.')}},
   async admLogin(){X.err='';const setup=!S.vault;if(setup){if(String(X.pw).length<8){X.err='A senha precisa de pelo menos 8 caracteres.';return render()}if(X.pw!==X.pw2){X.err='As duas senhas estão diferentes.';return render()}}
-    X.busy=true;render();try{if(setup){S.salt=b64(crypto.getRandomValues(new Uint8Array(16)));const k=await derive(X.pw,'a:'+S.salt,AITER);A={key:k.key,raw:k.raw,vault:defaultVault()};await saveLocal()}
-      else{const k=await derive(X.pw,'a:'+S.salt,AITER);A={key:k.key,raw:k.raw,vault:await unseal(k.key,S.vault)}}ss.set('rs-ak',A.raw)}catch(e){A=null;X.err='Senha incorreta.'}
+    // rodada A5 (A4 da revisão): se a área em uso mudar durante a derivação (troca em outra aba ou pela lista), não grava nada nela
+    const S0=S;X.busy=true;render();try{if(setup){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const k=await derive(X.pw,'a:'+salt,AITER);if(S!==S0)throw 'mudou';S.salt=salt;A={key:k.key,raw:k.raw,vault:defaultVault()};await saveLocal()}
+      else{const k=await derive(X.pw,'a:'+S.salt,AITER);if(S!==S0)throw 'mudou';const v=await unseal(k.key,S.vault);if(S!==S0)throw 'mudou';A={key:k.key,raw:k.raw,vault:v}}ss.set('rs-ak',A.raw);X.trocou=false}catch(e){A=null;X.err=e==='mudou'?'A área deste aparelho mudou enquanto a senha era conferida. Digite a senha de novo.':'Senha incorreta.'}
     X.busy=false;X.pw=X.pw2='';render()},
-  logout(){A=null;ss.del('rs-ak');ss.del('rs-v');render()},
+  logout(){const sai=()=>{A=null;X.fimTroca=null;ss.del('rs-ak');ss.del('rs-v');render()};if(!A||!A.dirty)return sai();X.busy=true;render();return saveLocal().catch(()=>false).then(()=>{X.busy=false;sai()})},
   tab(d){V.adm={...V.adm,tab:d.i,cid:null,pid:null,prev:false};X.cw=null;render()},
   admBack(){const a=V.adm;if(a.pid)a.pid=null;else a.cid=null;a.prev=false;X.del=null;X.cw=null;render()},
   newClient(){const c={id:uid(),name:'',contact:'',code:newCode(),rev:1,proposals:[]};A.vault.clients.unshift(c);V.adm.cid=c.id;V.adm.pid=null;scheduleSave();render()},
@@ -1283,9 +1433,17 @@ const ACT={
   addPrice(){A.vault.prices.push({id:uid(),cat:'Extras',name:'',desc:'',unit:'un',price:0,cost:0});scheduleSave();render()},
   newVer(){const P=R.p;P.ver++;P.created=today();P.validUntil=addDays(today(),+A.vault.terms.validDays||7);touched('p');render();toast('Versão '+P.ver+'. A validade foi renovada.')},
   preview(){V.adm.prev=!V.adm.prev;render();try{scrollTo(0,0)}catch(e){}},
-  async chPw(){if(String(X.np).length<8)return toast('A nova senha precisa de pelo menos 8 caracteres.');const k=await derive(X.np,'a:'+S.salt,AITER);A.key=k.key;A.raw=k.raw;ss.set('rs-ak',A.raw);X.np='';await saveLocal();render();toast('Senha trocada. Publique para valer em outros aparelhos.')},
-  async backup(){await saveLocal();const data=JSON.stringify(S);if(!DL&&!WEB)return copy(data,'Cópia de segurança copiada. Cole em um arquivo de texto.');try{await saveFile('propostas-copia-'+today()+'.json',data)}catch(e){}},
-  discard(){ls.del('rs-local');A=null;ss.del('rs-ak');S=JSON.parse($('#rs-data').textContent);localAhead=false;render();toast('Voltou para a versão publicada.')},
+  async chPw(){if(String(X.np).length<8)return toast('A nova senha precisa de pelo menos 8 caracteres.');const S0=S,k=await derive(X.np,'a:'+S.salt,AITER);if(S!==S0||!A)return;const velha={key:A.key,raw:A.raw};A.key=k.key;A.raw=k.raw;ss.set('rs-ak',A.raw);X.np='';const ok=await saveLocal();
+    // falhou: o aparelho continua com a senha antiga (a chave volta, e a próxima gravação cifra de novo com ela)
+    // rodada A5 (A5-2): o cofre da memória também volta a abrir com a senha antiga (o saveLocal já o tinha lacrado com a nova)
+    if(!ok&&A&&S===S0){A.key=velha.key;A.raw=velha.raw;ss.set('rs-ak',A.raw);A.dirty=true;const r=S.rev;try{const v=await seal(velha.key,A.vault);if(S===S0&&S.rev===r)S.vault=v}catch(e){}}
+    render();toast(ok?(WEB?'Senha trocada neste aparelho. As cópias de segurança antigas e os outros aparelhos continuam com a senha antiga.':'Senha trocada. Publique para valer em outros aparelhos.'):'Não deu para salvar a senha nova neste aparelho (pode faltar espaço). Neste aparelho, a área continua abrindo com a senha antiga. Veja o aviso no alto da página.')},
+  gVer(){X.gOpen=!gAberta(visiveis());render()},
+  async gBaixar(d){const data=textoDe(d.i);if(!data)return render();const nome=(d.i==='rs-local-ponte'?'propostas-endereco-antigo-':'propostas-area-guardada-')+today()+'.json';
+    if(!DL&&!WEB)return copy(data,'Dados copiados. Cole em um arquivo de texto e guarde.');try{await saveFile(nome,data)}catch(e){}},
+  gUsar(d){return usarK(d.i)},
+  async backup(){const pend=X.pendTroca;await saveLocal();X.fimTroca=pend&&!GRAV?pend:null;syncUi();const data=JSON.stringify(S);if(!DL&&!WEB)return copy(data,'Cópia de segurança copiada. Cole em um arquivo de texto.');try{await saveFile('propostas-copia-'+today()+'.json',data)}catch(e){}},
+  discard(){const l=ls.get('rs-local');if(ctDe(l)&&!guardar(l).ok)return falhou('Não deu para guardar neste aparelho a área atual (pode faltar espaço). Nada foi descartado.');ls.del('rs-local');CT_DISCO=null;A=null;ss.del('rs-ak');S=JSON.parse($('#rs-data').textContent);localAhead=false;render();toast('Voltou para a versão publicada.')},
   async publish(){await saveLocal();if(!ART){canPub=false;return syncUi()}ss.set('rs-ak',A.raw);ss.set('rs-v',V);
     try{await ART.publish(buildDoc(S));ls.del('rs-local');localAhead=false;syncUi();toast('Publicado. Os clientes já veem a versão nova.')}
     catch(e){const code=e&&e.code;if(code==='conflict')toast('Outra versão foi publicada antes. A página vai recarregar e suas alterações continuam salvas neste aparelho.');
@@ -1298,7 +1456,9 @@ const CH={
   selAdd(el){const P=PAINT.P,s=getSel(P),i=+el.value;s.addons=el.checked?[...new Set([...s.addons,i])]:s.addons.filter(x=>x!==i);setSel(P,s);render()},
   setRec(el){R.p.rec=+el.value;touched('p')},
   addItem(el){const p=A.vault.prices.find(x=>x.id===el.value);if(!p)return;R.p.packages[+el.dataset.i].items.push({name:p.name,desc:p.desc,qty:1,price:p.price,cost:p.cost||0,cat:p.cat});touched('p');render()},
-  restore(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.vault||!o.salt)throw 0;o.rev=Math.max(o.rev||0,S.rev)+1;S=o;ls.set('rs-local',S);localAhead=true;A=null;ss.del('rs-ak');render();toast('Cópia restaurada. Entre com a senha dela.')}catch(e){toast('Este arquivo não é uma cópia de segurança válida.')}};r.readAsText(f)}
+  restore(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run(restaurarTexto,r.result);r.readAsText(f);el.value=''},
+  provaAtual(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run(provaAtual,r.result);r.readAsText(f);el.value=''},
+  gApagar(el){const f=el.files&&el.files[0];if(!f)return;const k=el.dataset.k,r=new FileReader();r.onload=()=>run(apagarCom,k,r.result);r.readAsText(f);el.value=''}
 };
 const run=(f,a,b)=>{if(f)Promise.resolve().then(()=>f(a,b)).catch(e=>{console.error(e);X.busy=false;toast('Algo deu errado. Tente de novo.')})};
 /* item 257 r2: no caminho curto do e-mail, a cópia começa no toque (precisa do gesto), mas o aviso e o texto do "Quase lá" esperam o
