@@ -431,6 +431,20 @@ a.pf:hover{border-color:var(--accent)}
 }
 @media (prefers-reduced-motion:reduce){.esc.anim{animation:none}.esc .c1,.esc .c2,.esc .c1 .ar{transition:none}}
 </style>
+<style id="rs-css-257r3">
+/* fora do rs-css de propósito: o build copia o rs-css para a vitrine e a política, que não podem mudar */
+/* item 257 r3: caixa das referências de fora (1º passo do pedido) e caixa do "Outro" */
+.refx{gap:12px;border-left:3px solid var(--accent)}
+.refx-h{display:grid;gap:4px}
+.refx-t{font-weight:700;font-size:1.06rem}
+.refx-l{display:grid;gap:4px;min-width:0}
+.refx-r{display:flex;gap:10px;align-items:center;min-width:0}
+.refx-r input{flex:1;min-width:0}
+.refx-w{color:var(--accent);font-size:.86rem}
+.refx-w[hidden],.ox[hidden]{display:none}
+.ox{display:grid;gap:6px;margin-top:10px;min-width:0}
+.ox span{font-weight:600;font-size:.92rem}
+</style>
 <div id="app"></div>
 <script type="application/json" id="rs-data">{"v":1,"rev":0,"studio":{"name":"Ramom Films","tagline":"Ramom Brito · Videomaker e editor de vídeo","city":"","whats":"","insta":"","email":"","bio":"","portfolio":[],"depo":[],"link":""},"salt":"","vault":null,"pub":{}}</script>
 <script id="rs-app">
@@ -629,7 +643,7 @@ const pub=()=>withR(V.name!=='estudio'&&OV?{...S.studio,...OV}:S.studio);
 const who=()=>String(pub().name||'').trim().split(/\s+/)[0]||'O profissional';
 let D=ls.get('rs-draft')||{t:''};
 const X={code:'',pw:'',pw2:'',imp:'',np:'',err:'',copy:null,ptype:'evento',busy:false,bad:[],reset:false,
-  restored:Object.keys(D).some(k=>{const v=D[k];return v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)})};
+  restored:Object.keys(D).some(k=>{const v=D[k];return v!==''&&v!=null&&!(Array.isArray(v)&&!v.filter(x=>String(x??'').trim()).length)})};
 let FOC=0;
 const R={};
 let V={name:'escolha',q:{s:1,t:null,more:false},step:0,pid:null,orient:null,adm:{tab:'painel',cid:null,pid:null,prev:false,po:'v'}};
@@ -640,7 +654,7 @@ const setp=(p,v)=>{const ks=p.split('.'),last=ks.pop();ks.reduce((o,k)=>o[k],R)[
 /* ---------- perguntas do briefing: só o que muda o preço ---------- */
 const TYPES={redes:'Reels e redes sociais',youtube:'YouTube',cursos:'Cursos e videoaulas',evento:'Cobertura de evento',institucional:'Institucional ou comercial',outro:'Outro projeto'};
 const STATUS={rascunho:'Rascunho',enviado:'Aguardando resposta',aprovado:'Aprovado',recusado:'Encerrado'};
-const fServ={k:'servico',l:'Do que você precisa?',s:'Serviço',t:'choice',o:['Captação e edição','Só captação','Só edição'],re:1,h:'Captação é a gravação. Edição é a montagem do vídeo final.'};
+const fServ={k:'servico',l:'Do que você precisa?',s:'Serviço',t:'choice',o:['Captação e edição','Só captação','Só edição'],lb:{'Só captação':'Captação','Só edição':'Edição'},re:1,h:'Captação é a gravação. Edição é a montagem do vídeo final.'};
 const fLocal={k:'local',l:'Cidade e local da gravação',s:'Local',t:'text',p:'Ex.: Manaus, salão do Hotel X',if:b=>b.servico!=='Só edição'};
 const fPrazo={k:'prazo',l:'Para quando precisa do material pronto?',s:'Prazo desejado',t:'text',p:'Ex.: até 7 dias depois da gravação'};
 const Q={
@@ -695,11 +709,58 @@ const OBJEX={evento:['Registrar o evento e divulgar a próxima edição','Guarda
 /* respostas que mais mudam o preço: se faltarem, o pedido avisa (sem travar) */
 const KEY={evento:['tipoEvento','horas','convidados'],redes:['qtd','frequencia'],youtube:['minutos','frequencia'],cursos:['aulas','minutos'],institucional:['minutos'],outro:['descricao']};
 const COMMON=[
- {k:'refs',l:'Tem algum vídeo de que você gostou? Cole o link',s:'Vídeos de exemplo',t:'area',p:'Links do Instagram, YouTube ou TikTok, um por linha',h:'Opcional. Um exemplo ajuda mais que uma descrição longa.'},
  {k:'verba',l:'Quanto pensa em gastar? (opcional)',s:'Quanto pensa em gastar',t:'choice',o:['Até R$ 1.000','R$ 1.000 a 3.000','R$ 3.000 a 6.000','Acima de R$ 6.000','Prefiro não dizer'],h:'Ajuda a propor o pacote certo.'},
  {k:'formato',l:'Vai abrir a proposta mais no celular ou no computador?',s:'Onde vai abrir a proposta',t:'choice',o:['No celular','No computador','Tanto faz'],h:'Dá para trocar depois, na página da proposta.'},
  {k:'obs',l:'Algo mais que seja importante?',s:'Observações',t:'area'}];
-const val=(b,f)=>{let v=b[f.k];if(Array.isArray(v))v=v.join(', ');if(f.t==='date'&&v)v=fdate(v);return v===''||v==null?'':String(v)+(f.u?' '+(+v===1&&/s$/.test(f.u)?f.u.slice(0,-1):f.u):'')};
+/*@ini 257r3*/
+/* item 257 r3 (vídeo do Ramom, 15/12/2026):
+   1) Referências de fora: no 1º passo, logo abaixo do tipo de vídeo, uma caixa com um campo de link e "+ Adicionar outra referência"
+      (até LINK_MAX). Ficam em D.links (texto como a pessoa colou; normLink tira os espaços das pontas e põe https:// quando falta).
+      A referência escolhida no portfólio fica em D.pf ([nome, link]). A pergunta antiga "Tem algum vídeo de que você gostou?" (refs)
+      saiu do 3º passo; rascunho salvo com ela passa por migraRefs: o que é link vai para D.links (ou D.pf), o resto vai para
+      "Algo mais que seja importante?" (obs). Pedido antigo importado na área, com refs, continua mostrando "Vídeos de exemplo".
+   2) "Outro" com caixa de escrever em toda pergunta de escolha do pedido, menos "Quanto pensa em gastar?" e "Vai abrir a proposta…".
+      O texto fica em <chave>Outro (ex.: servicoOutro) e sai como "Outro: <texto>". A chave escolhida continua "Outro": a conta da
+      proposta (newProp) trata "Outro" como "nenhuma escolha" (não casa com nenhuma regra de preço).
+   3) "Do que você precisa?": o texto mostrado é "Captação" e "Edição" (f.lb); a chave guardada continua "Só captação" e "Só edição".
+   Na área do Ramom, só link http/https vira <a> (target _blank, rel noopener noreferrer); todo o resto sai escapado. */
+const OUTRO='Outro',SEM_OUTRO=['verba','formato'],LINK_MAX=20;
+[...Object.values(Q).flat(),...PRE,...COMMON].forEach(f=>{if((f.t==='choice'||f.t==='multi')&&!SEM_OUTRO.includes(f.k)&&!f.o.includes(OUTRO))f.o=[...f.o,OUTRO]});
+const temOutro=f=>(f.t==='choice'||f.t==='multi')&&!SEM_OUTRO.includes(f.k)&&f.o.includes(OUTRO);
+const outroSel=(b,f)=>{const v=b[f.k];return Array.isArray(v)?v.includes(OUTRO):v===OUTRO};
+const outroTxt=(b,k)=>String(b[k+'Outro']??'').trim();
+const outroVazio=(b,f)=>temOutro(f)&&outroSel(b,f)&&!outroTxt(b,f.k);
+const optTxt=(b,f,o)=>o===OUTRO&&temOutro(f)?(outroTxt(b,f.k)?'Outro: '+outroTxt(b,f.k):'Outro'):f.lb&&f.lb[o]||o;
+const normLink=v=>{v=String(v??'').trim();if(!v||/\s/.test(v)||/^https?:\/\//i.test(v))return v;if(/^\/\//.test(v))return'https:'+v;
+  const m=/^([a-z][a-z0-9+.-]*):/i.exec(v);if(m&&!m[1].includes('.'))return v;
+  return/^[^\s\/?#@:]+\.[a-z\u00a1-\uffff]{2,}(?:[\/?#:]|$)/i.test(v)?'https://'+v:v};
+const isLink=v=>{v=String(v??'');if(!/^https?:\/\//i.test(v)||/\s/.test(v))return false;try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&/\.[a-z0-9-]{2,}$/i.test(u.hostname)}catch(e){return false}};
+const lnks=b=>(Array.isArray(b.links)?b.links:[]).map(normLink).filter(Boolean);
+const pfRefs=b=>(Array.isArray(b.pf)?b.pf:[]).filter(x=>Array.isArray(x)&&x[1]);
+/* [rótulo, texto, 1 = pode ter link] */
+const refFacts=b=>{const L=lnks(b);return[...pfRefs(b).map(x=>['Referência do portfólio','“'+x[0]+'” · '+x[1],1]),...L.map((u,i)=>['Referência de fora'+(L.length>1?' '+(i+1):''),u,1]),
+  ...(String(b.refs??'').trim()?[['Vídeos de exemplo',String(b.refs),1]]:[])]};
+/* texto escapado; só trechos http(s) válidos viram link (javascript:, data:, HTML colado: ficam como texto) */
+const linkify=t=>String(t??'').split(/(https?:\/\/[^\s<>"'`]+)/i).map((s,i)=>i%2&&isLink(s)?'<a href="'+esc(new URL(s).href)+'" target="_blank" rel="noopener noreferrer">'+esc(s)+'</a>':esc(s)).join('');
+const ehLinkAntigo=w=>/^(https?:\/\/|www\.)\S/i.test(w)||/^[^\s\/@]+\.[a-z]{2,}\/\S*/i.test(w);
+function migraRefs(d){const r=String(d.refs??'');delete d.refs;if(!r.trim())return d;const L=[],P=[],O=[];
+  r.split('\n').forEach(l=>{const m=/^\s*Quero algo parecido com "(.*)" do portfólio: (\S+)\s*$/.exec(l);if(m)return void P.push([m[1],m[2]]);
+    const resto=l.split(/(\s+)/).filter(w=>{if(!w||/\s/.test(w)||!ehLinkAntigo(w))return true;L.push(normLink(w));return false}).join('').replace(/[ \t]{2,}/g,' ').trim();if(resto)O.push(resto)});
+  const lk=(Array.isArray(d.links)?d.links:[]).filter(x=>String(x??'').trim());L.forEach(u=>{if(!lk.includes(u))lk.push(u)});if(lk.length)d.links=lk;
+  if(P.length){const pf=pfRefs(d);P.forEach(x=>{if(!pf.some(y=>y[1]===x[1]))pf.push(x)});d.pf=pf}
+  if(O.length)d.obs=[String(d.obs??'').trim(),'Vídeos de exemplo: '+O.join('\n')].filter(Boolean).join('\n\n');return d}
+if(D&&D.refs!=null){migraRefs(D);ls.set('rs-draft',D)}
+const pfLinha=d=>{const P=pfRefs(d);if(!P.length)return'';return'<p class="meta" data-pf>'+(P.length>1?'Referências do portfólio: ':'Referência do portfólio: ')+P.map(x=>'“'+esc(x[0])+'”').join(', ')+'. '+(P.length>1?'Vão':'Vai')+' junto no pedido. <button type="button" class="lnk" data-a="pfDel">Tirar</button></p>'};
+const refAviso=(v,i)=>'<p class="refx-w" id="refx-w-'+i+'" role="status"'+(String(v??'').trim()&&!isLink(normLink(v))?'':' hidden')+'>Isso não parece um link. Confira se colou o endereço inteiro; se preferir, pode enviar assim mesmo.</p>';
+const refBox=d=>{if(!Array.isArray(d.links))d.links=[];const L=d.links.length?d.links:[''],n=L.length;
+  return'<div class="card refx" role="group" aria-labelledby="refx-t"><div class="refx-h"><p class="refx-t" id="refx-t">Tem alguma referência de fora?</p><p class="meta">Cole o link de um vídeo ou perfil de que você gostou. Pode ser de qualquer lugar: YouTube, Instagram, TikTok…</p></div>'+
+   L.map((v,i)=>'<div class="refx-l"><div class="refx-r"><input '+bind('d.links.'+i)+' type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" data-lk="'+i+'" placeholder="Cole o link aqui" aria-label="Link da referência '+(i+1)+'" value="'+esc(v)+'">'+
+     (n>1?'<button type="button" class="lnk danger" data-a="refDel" data-i="'+i+'" aria-label="Remover a referência '+(i+1)+'">Remover</button>':'')+'</div>'+refAviso(v,i)+'</div>').join('')+
+   (n>=LINK_MAX?'<p class="meta" data-ref-max>Você chegou ao limite de '+LINK_MAX+' links.</p>':'<div><button type="button" class="btn sm ghost refx-add" data-a="refAdd">+ Adicionar outra referência</button></div>')+'<p class="meta">Opcional.</p></div>'};
+const oxBox=(f,r)=>{const b=getp(r)||{},k=r+'.'+f.k+'Outro',ruim=X.miss&&(X.missK||[]).includes(f.k+'Outro');
+  return'<label class="ox"'+(outroSel(b,f)?'':' hidden')+' data-k="'+k+'"><span>Qual?</span><input '+bind(k)+' type="text" placeholder="Escreva aqui" aria-label="'+esc(f.l)+' Outro: qual?" value="'+esc(getp(k)??'')+'"'+(ruim?' aria-invalid="true"':'')+'></label>'};
+/*@fim 257r3*/
+const val=(b,f)=>{let v=b[f.k];if(Array.isArray(v))v=v.map(o=>optTxt(b,f,o)).join(', ');else if(f.t==='choice'&&v!==''&&v!=null)v=optTxt(b,f,v);if(f.t==='date'&&v)v=fdate(v);return v===''||v==null?'':String(v)+(f.u?' '+(+v===1&&/s$/.test(f.u)?f.u.slice(0,-1):f.u):'')};
 const active=(b,list)=>list.filter(f=>!f.if||f.if(b));
 const proj=b=>active(b,b.t==='evento'?[PRE[0],Q.evento[0],PRE[1],...Q.evento.slice(1)]:[...PRE,...(Q[b.t]||[])]);
 /* rodada 7: "Como quer receber a proposta?" (rec: whats ou email). Pedido antigo, sem rec, não mostra a linha */
@@ -710,9 +771,9 @@ const EMAIL_OK=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim());
 const dateNote=iso=>{if(!iso)return'';const n=dleft(iso);if(isNaN(n))return'';return n<0?'<p class="err" role="status">Essa data já passou ('+fdate(iso)+'). Confira o dia.</p>':n<15?'<p class="note warn" role="status"><b>Prazo curto:</b> '+(n===0?'é hoje':(n===1?'falta 1 dia':'faltam '+n+' dias'))+'. '+esc(who())+' confirma a agenda com você em breve.</p>':''};
 const urgTag=b=>{if(!b.data)return'';const n=dleft(b.data);return isNaN(n)?'':n<0?'[DATA JÁ PASSOU: '+fdate(b.data)+' · confirmar]':n<15?'[URGENTE · '+(n===0?'é hoje':(n===1?'falta 1 dia':'faltam '+n+' dias'))+']':''};
 const factsOf=b=>proj(b).filter(f=>f.k!=='objetivo').map(f=>[f.s,val(b,f)]).filter(f=>f[1]);
-const allFacts=b=>[...proj(b),...COMMON].map(f=>[f.s,val(b,f)]).filter(f=>f[1]);
+const allFacts=b=>[...proj(b).map(f=>[f.s,val(b,f)]),...refFacts(b),...COMMON.map(f=>[f.s,val(b,f)])].filter(f=>f[1]);
 function briefMsg(b){
-  const clean={};Object.keys(b).forEach(k=>{const v=b[k];if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))clean[k]=v});
+  const clean={};Object.keys(b).forEach(k=>{const v=k==='links'?lnks(b):b[k];if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))clean[k]=v});
   return[urgTag(b),'*Solicitação de proposta · '+(TYPES[b.t]||'')+'*',...idRows(b).map(r=>r[0]+': '+r[1]),...allFacts(b).map(f=>f[0]+': '+f[1])].filter(Boolean)
     .concat(['','Código do pedido. Serve para '+who()+' montar a sua proposta; envie sem apagar:','BRF1.'+b64(te.encode(JSON.stringify(clean)))]).join('\n');
 }
@@ -778,7 +839,8 @@ const MAIL_MAX=1800,MAIL_COPIED='Respostas copiadas. Cole no corpo do e-mail.',m
 const briefMail=b=>{const to=mailTo();if(!to)return null;const nm=String(b.nome||'').trim(),cut=v=>cutTxt(v,80),tp='Solicitação de proposta · '+(TYPES[b.t]||''),
   u=t=>'mailto:'+to+'?subject='+encodeURIComponent('Pedido de proposta · '+(TYPES[b.t]||'Vídeo')+(nm?' · '+cut(nm):''))+'&body='+encodeURIComponent(t),full=u(briefMsg(b));
   if(full.length<=MAIL_MAX)return{href:full,copy:false,len:full.length,full:full.length};
-  let h=u([tp,...idRows(b).map(r=>r[0]+': '+cut(r[1])),'',MAIL_PASTE,''].join('\n'));
+  const base=[tp,...idRows(b).map(r=>r[0]+': '+cut(r[1]))],rl=[];refFacts(b).forEach(f=>{const l=f[0]+': '+f[1];if(u([...base,...rl,l,'',MAIL_PASTE,''].join('\n')).length<=MAIL_MAX)rl.push(l)});
+  let h=u([...base,...rl,'',MAIL_PASTE,''].join('\n'));
   if(h.length>MAIL_MAX)h=u([tp,'',MAIL_PASTE,''].join('\n'));
   return{href:h,copy:true,len:h.length,full:full.length}};
 const mailBtn=(b,t)=>{const m=briefMail(b);return m?'<a class="btn ghost" data-sent="brief" data-via="mail"'+(m.copy?' data-copy="1"':'')+' href="'+esc(m.href)+'">'+t+'</a>':''};
@@ -1095,7 +1157,7 @@ const area=(p,o={})=>'<textarea '+bind(p)+' rows="'+(o.r||3)+'" placeholder="'+e
 const lab=(l,ctl,h)=>'<label class="fld"><span>'+l+'</span>'+ctl+(h?'<small>'+h+'</small>':'')+'</label>';
 const sel=(p,opts,x)=>'<select '+bind(p)+' '+(x||'')+'>'+opts.map(o=>'<option value="'+esc(o[0])+'" '+(String(getp(p))===String(o[0])?'selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
 function fld(f,r){const p=r+'.'+f.k,v=getp(p),h=f.h?'<small>'+f.h+'</small>':'';
-  if(f.t==='choice'||f.t==='multi'){const m=f.t==='multi';return'<fieldset class="fld'+(f.bad?' bad" aria-invalid="true" aria-describedby="brief-err':'')+'"><legend>'+f.l+'</legend>'+h+'<div class="opts">'+f.o.map(o=>'<label class="opt"><input type="'+(m?'checkbox':'radio')+'" name="'+p+'" data-b="'+p+'" '+(m?'data-multi="1" ':'')+(f.re?'data-re ':'')+'value="'+esc(o)+'" '+((m?(v||[]).includes(o):v===o)?'checked':'')+'><span>'+esc(f.lb?f.lb[o]:o)+'</span></label>').join('')+'</div></fieldset>'}
+  if(f.t==='choice'||f.t==='multi'){const m=f.t==='multi';const ox=r==='d'&&temOutro(f);return'<fieldset class="fld'+(f.bad?' bad" aria-invalid="true" aria-describedby="brief-err':'')+'"'+(ox?' data-ox':'')+'><legend>'+f.l+'</legend>'+h+'<div class="opts">'+f.o.map(o=>'<label class="opt"><input type="'+(m?'checkbox':'radio')+'" name="'+p+'" data-b="'+p+'" '+(m?'data-multi="1" ':'')+(f.re?'data-re ':'')+'value="'+esc(o)+'" '+((m?(v||[]).includes(o):v===o)?'checked':'')+'><span>'+esc(f.lb&&f.lb[o]||o)+'</span></label>').join('')+'</div>'+(ox?oxBox(f,r):'')+'</fieldset>'}
   if(f.t==='area')return lab(f.l,area(p,{p:f.p}),f.h);
   return lab(f.l,inp(p,{t:f.t==='num'?'number':f.t,p:f.p,x:f.t==='date'?'data-re':''}),f.h)}
 function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -1121,10 +1183,10 @@ function shell(inner){const st=pub(),tel=telTxt();return'<a class="skip" href="#
 const pfCards=por=>'<div class="pfg">'+por.map((d,i)=>{const im=ytThumb(d[1]),st=' style="--h:'+((200+i*47)%360)+(im?';--img:url('+im+')':'')+'"';
   return'<a class="pf"'+st+' target="_blank" rel="noopener" href="'+esc(safeUrl(d[1]))+'"><b>'+String(i+1).padStart(2,'0')+'</b><h3>'+esc(d[0]||'Vídeo')+'</h3><span>Assistir</span></a>'}).join('')+'</div>';
 /* tipo que chegou marcado (porta "Escolha o seu" ou "Pedir um assim"): mostra pronto, sem obrigar a escolher de novo; "Trocar" volta às opções */
-const preBox=d=>{const w=X.pre.ref&&PF.find(x=>x[2]===X.pre.ref);return'<div class="card pre-t" role="group" aria-label="Tipo de vídeo"><p class="meta">Tipo de vídeo · já marcado</p><p><b>'+esc(TYPES[d.t])+'</b> <button type="button" class="lnk" data-a="preSwap">Trocar</button></p>'+
-  (w?'<p class="meta">Referência: '+esc(w[0])+'. Já vai escrita na etapa 3 (Exemplos), em “Tem algum vídeo de que você gostou?”.</p>':'')+'</div>'};
-function vBrief(){const d=D,st=V.step||0,names=['Sobre você','O projeto','Exemplos','Enviar'],bad=k=>st===0&&X.bad.includes(k);let body='';if(d.rec==null)d.rec='whats';
-  if(st===0)body=lab('Seu nome',inp('d.nome',{p:'Como podemos chamar você?',x:'autocomplete="name"'+(bad('nome')?' aria-invalid="true" aria-describedby="brief-err"':'')}))+lab('Empresa ou @ do Instagram',inp('d.empresa',{p:'Opcional'}))+(X.pre&&X.pre.t===d.t&&TYPES[d.t]?preBox(d):fld({k:'t',l:'De que tipo de vídeo você precisa?',t:'choice',re:1,o:Object.keys(TYPES),lb:TYPES,bad:bad('t')},'d'))+
+const preBox=d=>{return'<div class="card pre-t" role="group" aria-label="Tipo de vídeo"><p class="meta">Tipo de vídeo · já marcado</p><p><b>'+esc(TYPES[d.t])+'</b> <button type="button" class="lnk" data-a="preSwap">Trocar</button></p>'+
+  pfLinha(d)+'</div>'};
+function vBrief(){const d=D,st=V.step||0,names=['Sobre você','O projeto','Detalhes','Enviar'],bad=k=>st===0&&X.bad.includes(k);let body='';if(d.rec==null)d.rec='whats';
+  if(st===0)body=lab('Seu nome',inp('d.nome',{p:'Como podemos chamar você?',x:'autocomplete="name"'+(bad('nome')?' aria-invalid="true" aria-describedby="brief-err"':'')}))+lab('Empresa ou @ do Instagram',inp('d.empresa',{p:'Opcional'}))+(X.pre&&X.pre.t===d.t&&TYPES[d.t]?preBox(d):fld({k:'t',l:'De que tipo de vídeo você precisa?',t:'choice',re:1,o:Object.keys(TYPES),lb:TYPES,bad:bad('t')},'d')+pfLinha(d))+refBox(d)+
     (d.t==='institucional'?lab('CNPJ da empresa (opcional)',inp('d.cnpj',{p:'00.000.000/0000-00',x:'inputmode="numeric"'})):'')+
     fld({k:'rec',l:'Como quer receber a proposta?',t:'choice',re:1,o:['whats','email'],lb:{whats:'WhatsApp',email:'E-mail'}},'d')+
     (d.rec==='email'||d.t==='institucional'?lab(d.rec==='email'?'Seu e-mail (para receber a proposta)':'E-mail da empresa (opcional)',inp('d.email',{t:'email',p:'nome@empresa.com.br',x:'autocomplete="email" inputmode="email"'+(d.rec==='email'?' aria-required="true"':'')+(bad('email')?' aria-invalid="true" aria-describedby="brief-err"':'')})):'');
@@ -1213,7 +1275,7 @@ function vCli(c){R.c=c;return'<p><a href="#" data-a="admBack">← Todos os clien
   '<div class="row">'+pdfCli(c)+'<button type="button" class="btn sm ghost" data-a="copyCliMsg">Copiar mensagem</button></div>'+mailBox(c)+
   '<div class="row"><span class="meta">Código do link (opcional)</span><span class="code">'+esc(c.code)+'</span><button type="button" class="btn sm ghost" data-a="copyCode">Copiar código</button></div>'+draftNote(c)+'<div data-sn>'+sentNote(c)+'</div>'+cwBox(c,null)+
   '<p class="meta">'+(WEB?'Envie o PDF da proposta pelo WhatsApp junto com a mensagem. A mensagem também leva, como opção, um link com a proposta cifrada: o cliente abre, digita este código, escolhe o pacote e aprova pelo celular. Mudou a proposta? Baixe o PDF e copie a mensagem de novo. Rascunhos não entram no link.':'O cliente abre o site, digita este código e vê só as propostas dele. Rascunhos não aparecem.')+'</p></section>'+
-  (c.brief?'<section class="card"><h2>Pedido recebido</h2>'+(urgTag(c.brief)?'<p class="note warn"><b>'+esc(urgTag(c.brief))+'</b></p>':'')+'<dl class="kv">'+[...idRows(c.brief),...allFacts(c.brief)].map(f=>'<dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd>').join('')+'</dl></section>':'')+
+  (c.brief?'<section class="card"><h2>Pedido recebido</h2>'+(urgTag(c.brief)?'<p class="note warn"><b>'+esc(urgTag(c.brief))+'</b></p>':'')+'<dl class="kv">'+[...idRows(c.brief),...allFacts(c.brief)].map(f=>'<dt>'+esc(f[0])+'</dt><dd>'+(f[2]?linkify(f[1]):esc(f[1]))+'</dd>').join('')+'</dl></section>':'')+
   '<section class="card"><h2>Propostas</h2>'+c.proposals.map(p=>'<div class="lrow"><div><a href="#" data-a="openProp" data-c="'+c.id+'" data-i="'+p.id+'">'+esc(p.title)+'</a> <span class="chip st-'+p.status+'">'+STATUS[p.status]+'</span><div class="meta">Nº '+p.num+' · v'+p.ver+' · '+validTxt(p)+'</div></div></div>').join('')+
   '<div class="row">'+sel('x.ptype',Object.entries(TYPES),'style="width:auto"')+'<button type="button" class="btn sm" data-a="newProp">Nova proposta</button></div></section>'+
   '<p><button type="button" class="lnk danger" data-a="delCli" data-i="'+(X.del===c.id?'go':'ask')+'">'+(X.del===c.id?'Confirmar: excluir cliente e propostas':'Excluir cliente')+'</button></p>'}
@@ -1374,8 +1436,8 @@ const ACT={
       if(X.bad.length){const nt=X.bad.filter(k=>k!=='email');X.err=[nt.length>1?'Preencha seu nome e escolha o tipo de vídeo.':nt[0]==='nome'?'Preencha seu nome.':nt[0]==='t'?'Escolha o tipo de vídeo.':'',
         X.bad.includes('email')?(em?'Confira o e-mail: "'+em+'" está incompleto. Escreva assim: nome@empresa.com.br.':'Escreva o e-mail para receber a proposta, ou escolha WhatsApp.'):''].filter(Boolean).join(' ');render();
         const el=$(X.bad[0]==='nome'?'#b-d\\.nome':X.bad[0]==='t'?'input[name="d.t"]':'#b-d\\.email');if(el){try{el.scrollIntoView({block:'center'})}catch(e){}el.focus({preventScroll:true})}return}}
-    if(st===1&&!X.skipOk){const ks=['objetivo','servico',...(KEY[d.t]||[])],L=proj(d).filter(f=>ks.includes(f.k)&&!val(d,f)),past=d.data&&dleft(d.data)<0&&proj(d).some(f=>f.k==='data');
-      if(L.length||past){X.miss=[...L.map(f=>f.s),...(past?['Data (já passou)']:[])];X.missK=L.map(f=>f.k);render();const w=$('#miss');if(w){try{w.scrollIntoView({block:'center'})}catch(e){}const b=$('[data-a="briefSkip"]');if(b)b.focus({preventScroll:true})}return}}
+    if(st===1&&!X.skipOk){const ks=['objetivo','servico',...(KEY[d.t]||[])],L=proj(d).filter(f=>ks.includes(f.k)&&!val(d,f)),OX=proj(d).filter(f=>ks.includes(f.k)&&outroVazio(d,f)),past=d.data&&dleft(d.data)<0&&proj(d).some(f=>f.k==='data');
+      if(L.length||OX.length||past){X.miss=[...L.map(f=>f.s),...OX.map(f=>'o que é o “Outro” em '+f.s),...(past?['Data (já passou)']:[])];X.missK=[...L.map(f=>f.k),...OX.map(f=>f.k+'Outro')];render();const w=$('#miss');if(w){try{w.scrollIntoView({block:'center'})}catch(e){}const b=$('[data-a="briefSkip"]');if(b)b.focus({preventScroll:true})}return}}
     V.step=Math.min(3,st+1);try{history.pushState({st:V.step},'','#'+hashOf('briefing'))}catch(e){}FOC=1;render();try{scrollTo(0,0)}catch(e){}},
   briefBack(){X.err='';X.bad=[];X.restored=false;X.miss=null;X.sent=null;const st=V.step||0;if(st>0&&history.state&&history.state.st===st)return history.back();
     V.step=Math.max(0,st-1);try{history.replaceState(V.step?{st:V.step}:null,'','#'+hashOf('briefing'))}catch(e){}FOC=1;render();try{scrollTo(0,0)}catch(e){}},
@@ -1460,6 +1522,20 @@ const CH={
   provaAtual(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>run(provaAtual,r.result);r.readAsText(f);el.value=''},
   gApagar(el){const f=el.files&&el.files[0];if(!f)return;const k=el.dataset.k,r=new FileReader();r.onload=()=>run(apagarCom,k,r.result);r.readAsText(f);el.value=''}
 };
+/*@ini 257r3-acoes*/
+/* item 257 r3: "+ Adicionar outra referência" (até LINK_MAX), "Remover", "Tirar" (referência do portfólio); ao sair do campo, o link é
+   normalizado (normLink) e o aviso "não parece um link" aparece ou some; ao marcar "Outro", a caixa "Qual?" abre e recebe o foco */
+const focaLink=i=>{const el=document.getElementById('b-d.links.'+i);if(el){try{el.scrollIntoView({block:'center'})}catch(e){}el.focus({preventScroll:true})}};
+Object.assign(ACT,{
+  refAdd(){if(!Array.isArray(D.links))D.links=[];if(!D.links.length)D.links.push('');if(D.links.length>=LINK_MAX)return;D.links.push('');ls.set('rs-draft',D);render();focaLink(D.links.length-1)},
+  refDel(d){const i=+d.i;if(!Array.isArray(D.links)||!(i>=0&&i<D.links.length))return;D.links.splice(i,1);ls.set('rs-draft',D);render();focaLink(Math.max(0,Math.min(i,D.links.length-1)))},
+  pfDel(){delete D.pf;if(X.pre)X.pre.ref='';ls.set('rs-draft',D);render();const el=$('.refx input');if(el)el.focus({preventScroll:true})}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
+  if(el.dataset.lk!=null&&el.dataset.b){const n=normLink(el.value);if(n!==el.value){el.value=n;setp(el.dataset.b,n);touched(el.dataset.b)}const w=document.getElementById('refx-w-'+el.dataset.lk);if(w)w.hidden=!(n&&!isLink(n));return}
+  const fs=el.dataset.b&&el.closest&&el.closest('fieldset[data-ox]'),bx=fs&&fs.querySelector('.ox');if(!bx)return;
+  const on=!!fs.querySelector('input[value="'+OUTRO+'"]:checked'),abriu=on&&bx.hidden;bx.hidden=!on;
+  if(abriu&&el.value===OUTRO)setTimeout(()=>{const i=document.querySelector('[data-b="'+bx.dataset.k+'"]');if(i)i.focus()},0)});
+/*@fim 257r3-acoes*/
 const run=(f,a,b)=>{if(f)Promise.resolve().then(()=>f(a,b)).catch(e=>{console.error(e);X.busy=false;toast('Algo deu errado. Tente de novo.')})};
 /* item 257 r2: no caminho curto do e-mail, a cópia começa no toque (precisa do gesto), mas o aviso e o texto do "Quase lá" esperam o
    resultado: copiou = um aviso só; não copiou = o quadro para copiar à mão */
@@ -1473,9 +1549,9 @@ document.addEventListener('input',e=>{const el=e.target,p=el.dataset&&el.dataset
   setp(p,v);touched(p);calcAll();if(R.c&&R.c.sentSig)document.querySelectorAll('[data-sn]').forEach(x=>x.innerHTML=sentNote(R.c));if(X.bad.length){X.bad=[];document.querySelectorAll('[aria-invalid="true"]').forEach(x=>x.removeAttribute('aria-invalid'));document.querySelectorAll('.fld.bad').forEach(x=>x.classList.remove('bad'))}});
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;if(el.dataset.ch)run(CH[el.dataset.ch],el);else if(el.dataset.re!=null)setTimeout(render,0)});
 /* tipo de vídeo marcado vindo da vitrine: #briefing?t=redes&ref=aura-beauty (t = chave de TYPES; ref = arquivo do trabalho no PF, opcional).
-   Marca o tipo e põe o trabalho, com o link do vídeo, no campo "Tem algum vídeo de que você gostou?" (refs), sem repetir. Depois limpa o endereço. */
+   Marca o tipo e guarda o trabalho, com o link do vídeo, em D.pf (item 257 r3; antes ia para o campo refs), sem repetir. Depois limpa o endereço. */
 function preBrief(qs){let p;try{p=new URLSearchParams(qs)}catch(e){return false}const t=p.get('t'),w=PF.find(d=>d[2]===p.get('ref'));if(!TYPES[t])return false;
-  D.t=t;X.pre={t,ref:w?w[2]:''};if(w){const u='https://drive.google.com/file/d/'+w[3]+'/view',r=String(D.refs||'').trim();if(!r.includes(u))D.refs=(r?r+'\n':'')+'Quero algo parecido com "'+w[0]+'" do portfólio: '+u}ls.set('rs-draft',D);return true}
+  D.t=t;X.pre={t,ref:w?w[2]:''};if(w){const u='https://drive.google.com/file/d/'+w[3]+'/view',pf=pfRefs(D);if(!pf.some(x=>x[1]===u))pf.push([w[0],u]);D.pf=pf}ls.set('rs-draft',D);return true}
 function readHash(){let h=location.hash.slice(1),pre=false;
   if(h.startsWith('o=')){if(LINK!==h.slice(2))C=null;LINK=h.slice(2);ls.set('rs-link',LINK);V.name='orcamento';return true}
   if(h.startsWith('b=')){try{OV=pickSt(JSON.parse(td.decode(unb64(h.slice(2)))));ss.set('rs-st',OV)}catch(e){}V.name='briefing';return true}
